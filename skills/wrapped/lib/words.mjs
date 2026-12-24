@@ -56,30 +56,38 @@ export function blanks(stats) {
 const BLANK = /\{\s*(\w*)\s*\}/g;
 const wordsOf = (text) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
-function privateMatcher(blocked) {
-  const names = new Set();
-  let longest = 0;
-  for (const name of blocked) {
-    const parts = wordsOf(name);
-    const joined = parts.join('');
-    if (joined.length < 3 || parts.every((p) => GENERAL.has(p))) continue;
-    names.add(joined);
-    longest = Math.max(longest, joined.length);
-  }
+// Finds a name in a text however it is written: "acme-portal", "Acme Portal", "acmeportal".
+function finder(names) {
+  const known = new Set(names);
+  const longest = Math.max(0, ...names.map((n) => n.length));
   return (text) => {
     const words = wordsOf(text);
     for (let i = 0; i < words.length; i++) {
       let run = '';
-      for (let j = i; j < words.length && run.length <= longest; j++) if (names.has(run += words[j])) return words.slice(i, j + 1).join(' ');
+      for (let j = i; j < words.length && run.length <= longest; j++) if (known.has(run += words[j])) return words.slice(i, j + 1).join(' ');
     }
     return null;
+  };
+}
+
+function nameFinders({ blocked, doubtful }) {
+  const names = blocked.map(wordsOf).filter((parts) => parts.join('').length > 2);
+  const everyday = (parts) => parts.every((p) => GENERAL.has(p));
+  const join = (list) => list.map((parts) => parts.join(''));
+  return {
+    privateIn: finder(join(names.filter((parts) => !everyday(parts)))),
+    doubtIn: finder([
+      ...join(names.filter((parts) => parts.length > 1 && everyday(parts))),
+      ...join(doubtful.map(wordsOf).filter((parts) => !everyday(parts))),
+    ]),
   };
 }
 
 export function checkWords(input, stats) {
   const problems = [];
   const known = blanks(stats);
-  const privateIn = privateMatcher(stats.blocked);
+  const doubts = [];
+  const { privateIn, doubtIn } = nameFinders(stats);
   const w = input && typeof input === 'object' ? input : {};
 
   const check = (label, text, max, { digits, temper = false }) => {
@@ -98,6 +106,8 @@ export function checkWords(input, stats) {
     if (filled.length > max) problems.push(`${label} is longer than ${max} characters.`);
     const found = privateIn(own);
     if (found) problems.push(`${label} uses "${found}", one of this person's folder, project or branch names. Say what kind of thing it is instead.`);
+    const doubt = !found && doubtIn(own);
+    if (doubt) doubts.push(`${label} uses "${doubt}".`);
     return filled;
   };
 
@@ -128,6 +138,7 @@ export function checkWords(input, stats) {
   if (problems.length) return { ok: false, problems };
   return {
     ok: true,
+    doubts,
     words: {
       title, why, lines: { ...plainWords(stats).lines, ...lines },
       topics: topics.filter((t) => t.share > 0).toSorted((a, b) => b.share - a.share).slice(0, 5),

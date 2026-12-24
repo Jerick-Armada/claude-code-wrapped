@@ -85,7 +85,7 @@ async function open(file) {
   }
 }
 
-async function build({ stats: file, words: wordsFile, plain, 'no-open': noOpen }) {
+async function build({ stats: file, words: wordsFile, plain, checked: sure, 'no-open': noOpen }) {
   const stats = JSON.parse(readFileSync(file, 'utf8'));
   let words = plainWords(stats);
   if (!plain) {
@@ -97,6 +97,12 @@ async function build({ stats: file, words: wordsFile, plain, 'no-open': noOpen }
     }
     const checked = checkWords(input, stats);
     if (!checked.ok) return refuse(checked.problems);
+    if (checked.doubts.length && !sure) {
+      return refuse([
+        ...checked.doubts,
+        'These words are also in this person\'s folder or branch names. Change each one that names a client, company, person or project. If the rest are ordinary words, run this again with --checked.',
+      ]);
+    }
     words = checked.words;
   }
   const page = join(homedir(), `claude-code-wrapped-${stats.year}.html`);
@@ -110,10 +116,10 @@ async function build({ stats: file, words: wordsFile, plain, 'no-open': noOpen }
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { stats: { type: 'string' }, words: { type: 'string' }, plain: { type: 'boolean' }, 'no-open': { type: 'boolean' } },
+  options: { stats: { type: 'string' }, words: { type: 'string' }, plain: { type: 'boolean' }, checked: { type: 'boolean' }, 'no-open': { type: 'boolean' } },
 });
 const command = { latest, collect, build }[positionals[0]];
 if (!command || (command === build && !(values.stats && (values.words || values.plain)))) {
-  console.error('Use: wrapped.mjs latest | collect | build --stats <file> (--words <file> | --plain) [--no-open]');
+  console.error('Use: wrapped.mjs latest | collect | build --stats <file> (--words <file> [--checked] | --plain) [--no-open]');
   process.exitCode = 1;
 } else await command(values);

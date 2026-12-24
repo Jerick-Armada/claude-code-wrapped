@@ -181,6 +181,7 @@ test('a model used through another tool joins the same name', () => {
 test('private names: parts of a short folder name count, parts of a sentence do not', () => {
   const s = build({ scans: [scan({ cwds: ['/home/pat/AcmePortal/bdo/2026-12-24-do-you-know-the-thing'] })] });
   assert.deepEqual(s.blocked.toSorted(), ['2026-12-24-do-you-know-the-thing', 'Acme', 'AcmePortal', 'Portal', 'bdo']);
+  assert.ok(s.doubtful.includes('know'));
 });
 
 test('the last 30 days come from the chats, so a copied chat in the saved totals is not counted twice', () => {
@@ -201,4 +202,11 @@ test('model names: a GPT model outside Codex is not called Codex, and cloud name
     others: [{ name: 'gpt-5.2', out: 30, from: '2026-12-01' }, { name: 'gpt-5.2', app: 'Codex', out: 20, from: '2026-12-01' }],
   });
   assert.deepEqual(s.models.items.map((i) => i.name), ['Sonnet 4', 'gpt-5.2', 'GPT, in Codex']);
+});
+
+test('private names: four-word folders and three-letter parts count, branch words are doubtful', () => {
+  const s = build({ scans: [scan({ cwds: ['/home/pat/acme-customer-portal-app', '/home/pat/bdo-portal'], branches: ['feat/zenith-checkout'] })] });
+  for (const name of ['acme', 'customer', 'bdo']) assert.ok(s.blocked.includes(name), name);
+  assert.ok(!s.blocked.includes('zenith'));
+  assert.ok(s.doubtful.includes('zenith'));
 });

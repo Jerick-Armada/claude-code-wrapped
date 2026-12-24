@@ -38,7 +38,7 @@ export function makeHome({ chats = {}, statsCache, t3, codex = {} } = {}) {
 
 export const emptyStats = () => ({
   name: 'Pat', year: 2026, from: '2026-12-25', to: '2026-12-25', chats: null, days: null, tools: null, skills: null, models: null,
-  helpers: null, peak: null, hours: null, longest: null, prs: null, temper: null, titles: [], blocked: [],
+  helpers: null, peak: null, hours: null, longest: null, prs: null, temper: null, titles: [], blocked: [], doubtful: [],
 });
 
 export const fullStats = () => ({
@@ -55,5 +55,5 @@ export const fullStats = () => ({
   prs: { opened: 300, merged: 290, months: [1, 2, 3, 4, 5, 90, 80, 30, 40, 20, 10, 15] },
   temper: { curses: 14, blames: 16, favorite: 'wtf', messages: 1960, from: '2026-11-24' },
   titles: Array.from({ length: 10 }, (_, i) => ({ id: i + 1, title: `Private chat title ${i + 1}` })),
-  blocked: ['acme-portal'],
+  blocked: ['acme-portal'], doubtful: [],
 });

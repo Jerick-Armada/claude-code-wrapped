@@ -41,7 +41,11 @@ Rules the page checks:
 
     node "<path>/scripts/wrapped.mjs" build --stats "<stats file>" --words "<words file>"
 
-If it says no page was made, fix the listed problems and run it once more. If it is refused again, run it with `--plain` in place of `--words "<words file>"`.
+If it says no page was made, fix the listed problems and run it once more.
+
+It may list words that are also in the person's folder or branch names. Look at each: change it if it names a client, company, person or project, or if you are not sure. When only ordinary words are left, run the same command with `--checked`. This does not count as a refusal.
+
+If it is refused again, run it with `--plain` in place of `--words "<words file>"`.
 
 ## 4. Tell the person
 

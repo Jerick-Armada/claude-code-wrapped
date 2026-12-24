@@ -116,3 +116,15 @@ test('a blank with spaces works, and a broken one is refused', () => {
   assert.equal(check({ why: '{ peak } agents at once.' }).words.why, '31 agents at once.');
   assert.match(problems({ why: '{peak agents at once.' }), /why.*\{/);
 });
+
+test('words from branch names are doubts, listed once with where they are used', () => {
+  const result = check({ title: 'The Zenith Whisperer', lines: { chats: 'Zenith again.' } }, { ...fullStats(), doubtful: ['zenith', 'checkout'] });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.doubts, ['title uses "zenith".', 'line "chats" uses "zenith".']);
+});
+
+test('a name made only of everyday words is a doubt, a single everyday word is not', () => {
+  const stats = { ...fullStats(), blocked: ['fresh-start', 'reports'] };
+  assert.deepEqual(check({ title: 'The Fresh Start Hero' }, stats).doubts, ['title uses "fresh start".']);
+  assert.deepEqual(check({ why: 'So many reports.' }, stats).doubts, []);
+});

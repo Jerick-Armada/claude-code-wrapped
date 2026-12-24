@@ -157,23 +157,29 @@ function temperOf(typed) {
   };
 }
 
-// "acme-portal" and "AcmePortal" also hide "acme". Longer names are sentences, full of ordinary words.
-function partsOf(folder) {
-  const parts = folder.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  return parts.length <= 3 ? parts.filter((p) => p.length > 3) : [];
-}
+const partsOf = (name) => name.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const nameLike = (part) => part.length > 2 && !/^\d+$/.test(part);
 
+// "acme-portal" also blocks "acme". Longer folder names and branch names are full of ordinary words, so their parts are only doubtful.
 function privateNames(scans, home) {
-  const names = new Set();
+  const blocked = new Set();
+  const doubtful = new Set();
   for (const { cwds, branches } of scans) {
     for (const cwd of cwds) {
       const below = relative(home, cwd);
       const path = below.startsWith('..') || isAbsolute(below) ? cwd : below;
-      for (const part of path.split(/[\\/]/)) if (part) for (const n of [part, ...partsOf(part)]) names.add(n);
+      for (const folder of path.split(/[\\/]/).filter(Boolean)) {
+        const parts = partsOf(folder);
+        blocked.add(folder);
+        for (const part of parts.filter(nameLike)) (parts.length <= 4 ? blocked : doubtful).add(part);
+      }
     }
-    for (const b of branches) names.add(b);
+    for (const branch of branches) {
+      blocked.add(branch);
+      for (const part of partsOf(branch).filter(nameLike)) doubtful.add(part);
+    }
   }
-  return [...names];
+  return { blocked: [...blocked], doubtful: [...doubtful] };
 }
 
 const uniqueBy = (list, key) => [...new Map(list.toReversed().map((x) => [key(x), x])).values()].toReversed();
@@ -242,6 +248,6 @@ export function buildStats({ scans, daily, timing, others, typed, prs, name, now
     prs: prs?.opened ? prs : null,
     temper: temperOf(typedHere?.filter((t) => inYear(t.epochSec))),
     titles,
-    blocked: privateNames(scans, home),
+    ...privateNames(scans, home),
   };
 }

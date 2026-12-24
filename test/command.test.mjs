@@ -113,3 +113,15 @@ test('collect output fits in one tool result, however many chats', () => {
   for (let i = 0; i < 700; i++) chats[`p/${i}.jsonl`] = [asks({ text: 'hi', at: now - 5000 + i }), named(`Chat ${i} ${'long title '.repeat(20)}`), says({ id: `m${i}`, at: now - 5000 + i })];
   assert.ok(collect(makeHome({ chats })).out.length < 29_000);
 });
+
+test('doubtful words stop the page until Claude has checked them', () => {
+  const home = makeHome({ chats: { 'p/a.jsonl': [asks({ text: 'hi', at: now - 60 }), says({ id: 'a', at: now - 50, tools: [['t', 'Bash']], gitBranch: 'feat/zenith-checkout' })] } });
+  const { out, stats } = collect(home);
+  assert.doesNotMatch(out, /zenith/i);
+  const words = put(dirname(stats), 'words.json', JSON.stringify({ title: 'The Zenith Whisperer', why: 'You asked nicely.', topics: [{ name: 'Games', ids: [1] }] }));
+  const stopped = run(home, ['build', '--stats', stats, '--words', words, '--no-open']);
+  assert.equal(stopped.status, 2);
+  assert.match(stopped.stdout, /title uses "zenith"[\s\S]*--checked/);
+  assert.equal(existsSync(join(home, PAGE)), false);
+  assert.equal(run(home, ['build', '--stats', stats, '--words', words, '--no-open', '--checked']).status, 0);
+});
