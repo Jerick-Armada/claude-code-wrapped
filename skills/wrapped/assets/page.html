@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>%%TITLE%%</title>
+<style>
+@font-face { font-family: Archivo; src: url(data:font/woff2;base64,%%FONT%%) format("woff2"); font-weight: 400 900; font-stretch: 75% 125%; }
+%%CSS%%
+</style>
+</head>
+<body>
+<main id="deck" aria-roledescription="carousel">
+%%CARDS%%
+<button class="tap back" aria-label="Previous card"></button>
+<button class="tap next" aria-label="Next card"></button>
+</main>
+<script type="application/json" id="share-data">%%SHARE%%</script>
+<script>
+%%JS%%
+</script>
+</body>
+</html>
