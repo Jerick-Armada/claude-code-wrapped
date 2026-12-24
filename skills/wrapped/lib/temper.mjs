@@ -16,3 +16,9 @@ export const ownWords = (text) =>
     .replace(/```[\s\S]*?```/g, '')
     .replace(/^>.*$/gm, '')
     .trim();
+
+// One message a person typed. Very long ones are almost always pasted, so they don't count.
+export function typedEntry(id, epochSec, text) {
+  const own = ownWords(text);
+  return own && own.length <= 3000 ? { id, epochSec, ...temper(own) } : null;
+}

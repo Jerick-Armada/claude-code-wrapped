@@ -28,13 +28,15 @@ function ownAnswers(scans, timing, inYear) {
   const owner = new Map();
   const answers = new Map();
   for (const { file, messages } of [...scans, ...(timing ?? [])]) {
-    for (const [id, at, model, out] of messages) {
+    for (const [id, at, model, out, end = at] of messages) {
       if (!inYear(at)) continue;
       if (!owner.has(id)) owner.set(id, file);
       if (owner.get(id) !== file) continue;
       const known = answers.get(id);
-      if (known) known.out = Math.max(known.out, out);
-      else answers.set(id, { file, at, model, out });
+      if (known) {
+        known.out = Math.max(known.out, out);
+        known.times.push(at, end);
+      } else answers.set(id, { file, at, model, out, times: [at, end] });
     }
   }
   return [...answers.values()];
@@ -42,9 +44,9 @@ function ownAnswers(scans, timing, inYear) {
 
 function agentMinutes(answers) {
   const byAgent = new Map();
-  for (const { file, at } of answers) {
+  for (const { file, times } of answers) {
     if (!byAgent.has(file)) byAgent.set(file, new Set());
-    byAgent.get(file).add(Math.floor(at / MINUTE));
+    for (const at of times) byAgent.get(file).add(Math.floor(at / MINUTE));
   }
   return [...byAgent.values()].map((s) => [...s].toSorted((a, b) => a - b));
 }
@@ -79,12 +81,13 @@ function teamwork(agents, from) {
 }
 
 function modelName(id) {
-  const m = id.replace(/\[.*/, '').match(/^claude-(?:([a-z]+)-(\d+)(?:-(\d{1,2}))?|(\d+)(?:-(\d{1,2}))?-([a-z]+))(?:-|$)/);
+  const model = id.split('/').at(-1);
+  const m = model.replace(/\[.*/, '').match(/^claude-(?:([a-z]+)-(\d+)(?:-(\d{1,2}))?|(\d+)(?:-(\d{1,2}))?-([a-z]+))(?:-|$)/);
   if (m) {
     const [family, major, minor] = m[1] ? [m[1], m[2], m[3]] : [m[6], m[4], m[5]];
     return `${family[0].toUpperCase()}${family.slice(1)} ${major}${minor ? `.${minor}` : ''}`;
   }
-  return id.split('/').at(-1);
+  return model;
 }
 
 // Shares with one decimal that still add up to exactly 100.
@@ -100,7 +103,8 @@ export function shares(entries) {
 function modelShares(answers, others, from) {
   const claude = new Map();
   for (const { model, out } of answers) if (model && out) add(claude, modelName(model), out);
-  const rest = (others ?? []).filter((o) => o.out > 0);
+  const all = [...claude.values(), ...(others ?? []).map((o) => o.out)].reduce((n, v) => n + v, 0);
+  const rest = (others ?? []).filter((o) => o.out / all >= 0.0005); // less would show as 0.0%
   const total = [...claude.values(), ...rest.map((o) => o.out)].reduce((n, v) => n + v, 0);
   if (!total) return null;
 
@@ -209,7 +213,8 @@ export function buildStats({ scans, daily, timing, others, typed, prs, name, now
 
   const scanned = new Set(scans.map((s) => s.file));
   const firstScanned = answers.filter((a) => scanned.has(a.file)).reduce((m, a) => Math.min(m, a.at), Infinity);
-  const typedHere = hasT3 ? typed : uniqueBy(scans.flatMap((s) => s.typed), (t) => t.id);
+  // T3 Code marks what a person typed in its own record. Without that record the count would be wrong.
+  const typedHere = hasT3 && !typed ? null : [...(typed ?? []), ...uniqueBy(scans.flatMap((s) => s.typed), (t) => t.id)];
 
   const titled = scans
     .filter((s) => s.title && chatStart.has(s.file))

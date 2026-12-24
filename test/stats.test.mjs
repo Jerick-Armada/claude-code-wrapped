@@ -29,6 +29,11 @@ test('peak: three files answering in the same minute, one of them a copy, is 2',
   assert.equal(s.peak.minute, NOON / 60);
 });
 
+test('an answer that starts in one minute and ends in the next counts in both', () => {
+  const s = build({ scans: [scan({ messages: [['long', NOON, 'claude-opus-5-5', 5, NOON + 60]] }), scan({ messages: answers([NOON + 60]) })] });
+  assert.deepEqual([s.peak.count, s.peak.minute], [2, NOON / 60 + 1]);
+});
+
 test('peak rows cover 23 minutes each side, one row per agent', () => {
   const s = build({ scans: [
     scan({ messages: answers([NOON - 24 * 60, NOON - 23 * 60, NOON]) }),
@@ -133,12 +138,12 @@ test('private names: folders below home and branches', () => {
   assert.deepEqual(s.blocked.toSorted(), ['acme-portal', 'code', 'fix/acme-login']);
 });
 
-test('temper: the T3 Code record wins, and strong words get stars', () => {
+test('temper: needs the T3 Code record when T3 Code is used, and strong words get stars', () => {
   const t = (id, curses, blames) => ({ id, epochSec: NOON, curses, blames });
   const scans = [scan({ typed: [t('p', ['fucking', 'fucking', 'wtf'], 2)] }), scan({ typed: [t('p', ['fucking'], 2)] })];
   assert.deepEqual(build({ scans }).temper, { curses: 3, blames: 2, favorite: 'f*****g', messages: 1, from: '2026-12-01' });
   assert.equal(build({ scans, hasT3: true }).temper, null);
-  assert.equal(build({ scans, hasT3: true, typed: [t('q', ['wtf'], 0)] }).temper.favorite, 'wtf');
+  assert.equal(build({ scans, hasT3: true, typed: [t('q', ['wtf'], 0)] }).temper.messages, 2);
   assert.deepEqual(build({ scans: [scan({ typed: [t('p', [], 0)] })] }).temper, { curses: 0, blames: 0, favorite: null, messages: 1, from: '2026-12-01' });
 });
 
@@ -161,4 +166,14 @@ test('one agent only has no peak; an empty history has no numbers and does not f
 test('run in January, it covers the year that just ended', () => {
   const s = build({ now: new Date('2027-01-05T04:00:00Z'), scans: [scan({ messages: answers([NOON, at('2027-01-02T04:00:00Z')]) })] });
   assert.deepEqual([s.year, s.to, s.days.active], [2026, '2026-12-31', ['2026-12-01']]);
+});
+
+test('a model too small to show does not set the date', () => {
+  const s = build({ scans: [scan({ messages: [['z', NOON, 'claude-opus-5-5', 1e6]] })], others: [{ name: 'ollama/gemma4:12b', out: 3, from: '2026-07-01' }] });
+  assert.deepEqual([s.models.items.length, s.models.othersFrom], [1, null]);
+});
+
+test('a model used through another tool joins the same name', () => {
+  const s = build({ scans: [scan({ messages: [['z', NOON, 'claude-opus-5-5', 50]] })], others: [{ name: 'anthropic/claude-opus-5-5', out: 50, from: '2026-08-01' }] });
+  assert.deepEqual(s.models, { items: [{ name: 'Opus 5.5', share: 100 }], from: '2026-12-01', othersFrom: '2026-08-01' });
 });

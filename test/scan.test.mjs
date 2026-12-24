@@ -13,8 +13,8 @@ const scan = (lines) => {
 };
 
 test('one message on three lines counts once, with its largest token count', async () => {
-  const s = await scan([5, 9, 9].map((out) => says({ id: 'msg_1', at: T, out })));
-  assert.deepEqual(s.messages, [['msg_1', T, 'claude-opus-5-5', 9]]);
+  const s = await scan([5, 9, 9].map((out, i) => says({ id: 'msg_1', at: T + i * 40, out })));
+  assert.deepEqual(s.messages, [['msg_1', T, 'claude-opus-5-5', 9, T + 80]]);
 });
 
 test('a repeated tool id counts once', async () => {

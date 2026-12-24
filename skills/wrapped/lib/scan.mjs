@@ -1,6 +1,6 @@
 import { createReadStream } from 'node:fs';
 import { basename } from 'node:path';
-import { ownWords, temper } from './temper.mjs';
+import { ownWords, typedEntry } from './temper.mjs';
 
 const MAX_LINE = 32 * 1024 * 1024;
 const NEWLINE = 10;
@@ -79,7 +79,8 @@ export async function scanFile(file) {
       first ??= text.replace(/\s+/g, ' ').slice(0, 80);
       if (isTyped(o, text)) {
         const id = o.promptId ?? o.uuid ?? `${file}:${at}`;
-        if (!typed.has(id)) typed.set(id, { id, epochSec: at, ...temper(text) });
+        const entry = typedEntry(id, at, text);
+        if (entry && !typed.has(id)) typed.set(id, entry);
       }
       return;
     }
@@ -88,8 +89,10 @@ export async function scanFile(file) {
     if (!id || model === '<synthetic>') return;
     const out = usage?.output_tokens ?? 0;
     const known = messages.get(id);
-    if (known) known[3] = Math.max(known[3], out);
-    else messages.set(id, [id, at, model, out]);
+    if (known) {
+      known[3] = Math.max(known[3], out);
+      known[4] = Math.max(known[4], at);
+    } else messages.set(id, [id, at, model, out, at]);
     for (const c of Array.isArray(content) ? content : []) {
       if (c?.type !== 'tool_use' || tools.has(c.id)) continue;
       tools.set(c.id, [c.id, c.name, at, c.name === 'Skill' ? (c.input?.skill ?? null) : null]);
