@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
 import { scanAll } from '../lib/pool.mjs';
 import { buildStats, wrappedYear } from '../lib/stats.mjs';
@@ -27,7 +28,7 @@ async function claude(...args) {
 }
 
 async function latest() {
-  const own = resolve(import.meta.dirname, '..');
+  const own = fileURLToPath(new URL('..', import.meta.url)).replace(/[\\/]$/, '');
   let path = own;
   let note = null;
   try {
@@ -51,7 +52,7 @@ async function collect() {
   ]);
   const stats = buildStats({
     scans, others, typed, prs, name, now, home,
-    daily: sources.readDaily(claudeDir), timing: sources.readTiming(home), hasT3: sources.usesT3(home), publicPlugins: sources.readPublicPlugins(claudeDir),
+    daily: sources.readDaily(claudeDir), keptDays: sources.readKeptDays(claudeDir), timing: sources.readTiming(home), hasT3: sources.usesT3(home), publicPlugins: sources.readPublicPlugins(claudeDir),
   });
   const file = join(mkdtempSync(join(tmpdir(), TEMP)), 'stats.json');
   writeFileSync(file, JSON.stringify(stats));

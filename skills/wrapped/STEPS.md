@@ -34,7 +34,7 @@ Say only what the numbers show. "You slept, it did not" is true only if the run 
 
 Rules the page checks:
 
-- Never write a number yourself. Use a blank, like `{chats}`, and only a blank that was printed. The length counts after the blank is filled in. A blank such as `{longest}` already includes its unit.
+- Never write a number yourself, in the title and topics too. Use a blank, like `{chats}`, and only a blank that was printed. The length counts after the blank is filled in. A blank such as `{longest}` already includes its unit. `{curses}` and `{blames}` work only in the `temper` line.
 - Name topics by the kind of work or the kind of thing built: "Games", "A shop app", "Fixing tests". Never use the name of a client, company, person, project, repo, folder or branch, anywhere. The page will be posted where others read it.
 
 ## 3. Make the page
