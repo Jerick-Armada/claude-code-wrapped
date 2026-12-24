@@ -3,7 +3,7 @@ import { relative, isAbsolute } from 'node:path';
 const MINUTE = 60;
 const RUN_GAP = 5; // minutes of silence that end a run
 const PEAK_SIDE = 23; // minutes shown on each side of the peak
-const MAX_TITLES = 600;
+const MAX_TITLES = 350;
 const BUILT_IN_SKILLS = new Set(['code-review', 'simplify', 'init', 'security-review', 'run', 'loop', 'schedule']);
 const MILD_WORDS = new Set(['wtf', 'damn', 'goddamn', 'crap', 'stupid', 'idiot']);
 

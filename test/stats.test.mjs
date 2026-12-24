@@ -125,11 +125,11 @@ test('skills: only public plugins and built-in ones, in plain words, 5 at most',
   assert.deepEqual(s.skills.map((k) => [k.name, k.count]), [['Test-driven development', 9], ['Code review', 7], ['A', 5], ['B', 4], ['C', 3]]);
 });
 
-test('titles: main chats only, at most 600, spread evenly', () => {
+test('titles: main chats only, at most 350, spread evenly', () => {
   const scans = Array.from({ length: 1200 }, (_, i) => scan({ title: `t${i}`, messages: [[`q${i}`, NOON + i, 'claude-opus-5-5', 1]] }));
   const s = build({ scans: [...scans, scan({ sub: true, title: 'helper' })] });
-  assert.equal(s.titles.length, 600);
-  assert.deepEqual([s.titles[0].title, s.titles[1].title, s.titles[0].id], ['t0', 't2', 1]);
+  assert.equal(s.titles.length, 350);
+  assert.deepEqual([s.titles[0].title, s.titles[1].title, s.titles[0].id], ['t0', 't3', 1]);
   assert.ok(!s.titles.some((t) => t.title === 'helper'));
 });
 

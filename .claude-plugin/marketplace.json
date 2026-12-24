@@ -1,0 +1,8 @@
+{
+  "name": "claude-code-wrapped",
+  "description": "Your year with Claude Code as a tap-through page.",
+  "owner": { "name": "Jerick Arlantico" },
+  "plugins": [
+    { "name": "wrapped", "source": "./", "description": "Type /wrapped to see your year with Claude Code." }
+  ]
+}

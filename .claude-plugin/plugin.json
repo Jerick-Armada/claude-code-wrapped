@@ -1,0 +1,8 @@
+{
+  "name": "wrapped",
+  "displayName": "Claude Code Wrapped",
+  "description": "Your year with Claude Code as a tap-through page, counted on your own computer.",
+  "author": { "name": "Jerick Arlantico" },
+  "repository": "https://github.com/Jerick-Armada/claude-code-wrapped",
+  "license": "MIT"
+}
