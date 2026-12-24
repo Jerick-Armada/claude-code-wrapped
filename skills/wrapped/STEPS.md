@@ -30,6 +30,8 @@ You decide all of these. Nothing is picked from a list. Write `words.json` in th
 - **topics**: up to 5, each name up to 28 characters. Give every chat title you can place to one topic, by its id, and leave out the ones that say nothing. The page works out the percentages.
 - **lines**: up to 60 characters each, one for each card that can have a line. Short, warm and funny, in everyday words. Joke with the person, never at them. The `temper` card counts cursing and blaming Claude: keep it kind, and kinder still when it is 0.
 
+Say only what the numbers show. "You slept, it did not" is true only if the run went through the night, so look at `{longestFrom}` and `{longestTo}` first.
+
 Rules the page checks:
 
 - Never write a number yourself. Use a blank, like `{chats}`, and only a blank that was printed. The length counts after the blank is filled in. A blank such as `{longest}` already includes its unit.

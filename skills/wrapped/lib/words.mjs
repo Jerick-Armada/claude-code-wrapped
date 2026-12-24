@@ -10,7 +10,13 @@ const GENERAL = new Set(
   ('app apps api web site website websites backend frontend server servers client docs doc test tests code coding src main master dev '
   + 'staging tools tool scripts mobile database data desktop downloads documents projects project work worktrees scratch users home '
   + 'claude codex github agent agents skill skills plugin plugins game games shop store phone cloud review reviews research design '
-  + 'system library build fix feat feature chore the and for with').split(' '),
+  + 'system library build fix feat feature chore the and for with report reports photo photos picture pictures image images video videos '
+  + 'music book books calendar schedule form forms page pages job jobs task tasks customer customers user order orders payment payments '
+  + 'invoice invoices bill bills team teams people public private admin settings config configuration service services worker workers '
+  + 'infra infrastructure security finance marketing sales email emails mail chat chats message messages maps dashboard dashboards '
+  + 'analytics charts model models training learning components features rules plan plans spec specs steps practice laptop production '
+  + 'release releases deploy deploys trial start next time files folder folders import export sync search blog news recipes notes '
+  + 'browser windows android layout preview checkout contacts permits crews coverage measure expected libraries').split(' '),
 );
 
 export function blanks(stats) {
@@ -29,6 +35,9 @@ export function blanks(stats) {
     agentHours: hours && count(Math.round(hours.agent)),
     agentDays: hours && hours.agent >= 48 && count(Math.floor(hours.agent / 24)),
     longest: longest && duration(longest.minutes),
+    longestDay: longest && day(dayOf(longest.start)),
+    longestFrom: longest && clock(longest.start),
+    longestTo: longest && clock(longest.end),
     prs: prs && count(prs.opened),
     merged: prs && count(prs.merged),
     topModel: models && models.items[0].name,
@@ -51,18 +60,18 @@ function privateMatcher(blocked) {
   }
   return (text) => {
     const words = wordsOf(text);
-    return words.some((_, i) => {
+    for (let i = 0; i < words.length; i++) {
       let run = '';
-      for (let j = i; j < words.length && run.length <= longest; j++) if (names.has(run += words[j])) return true;
-      return false;
-    });
+      for (let j = i; j < words.length && run.length <= longest; j++) if (names.has(run += words[j])) return words.slice(i, j + 1).join(' ');
+    }
+    return null;
   };
 }
 
 export function checkWords(input, stats) {
   const problems = [];
   const known = blanks(stats);
-  const isPrivate = privateMatcher(stats.blocked);
+  const privateIn = privateMatcher(stats.blocked);
   const w = input && typeof input === 'object' ? input : {};
 
   const check = (label, text, max, { digits }) => {
@@ -74,7 +83,8 @@ export function checkWords(input, stats) {
     if (!digits && /\d/.test(text.replace(/\{\w*\}/g, ''))) problems.push(`${label} has a number in it. Use a blank like {chats} instead.`);
     const filled = text.trim().replace(/\{(\w*)\}/g, (blank, key) => known[key] ?? blank);
     if (filled.length > max) problems.push(`${label} is longer than ${max} characters.`);
-    if (isPrivate(filled)) problems.push(`${label} uses one of this person's folder, project or branch names. Say what kind of thing it is instead.`);
+    const found = privateIn(filled);
+    if (found) problems.push(`${label} uses "${found}", one of this person's folder, project or branch names. Say what kind of thing it is instead.`);
     return filled;
   };
 

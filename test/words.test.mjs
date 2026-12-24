@@ -1,7 +1,7 @@
 process.env.TZ = 'UTC';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkWords, plainWords } from '../skills/wrapped/lib/words.mjs';
+import { blanks, checkWords, plainWords } from '../skills/wrapped/lib/words.mjs';
 import { fullStats, emptyStats } from './fixtures.mjs';
 
 const topics = [{ name: '3D games', ids: [1, 2, 3] }, { name: 'Backend work', ids: [4] }];
@@ -52,10 +52,6 @@ test('an id used twice, or one that does not exist, is refused', () => {
   assert.match(problems({ topics: [{ name: 'A', ids: [99] }] }), /topic 1.*99/);
 });
 
-test('problems never repeat the private name', () => {
-  assert.doesNotMatch(problems({ title: 'Acme Portal' }, { ...fullStats(), blocked: ['acme-portal'] }), /acme/i);
-});
-
 test('missing pieces are named, not a crash', () => {
   assert.match(problems({ title: undefined, topics: undefined }), /title/);
   assert.equal(checkWords(null, fullStats()).ok, false);
@@ -68,4 +64,22 @@ test('plain words work for full and empty histories and hold no blanks', () => {
     assert.ok(w.title && w.why);
     assert.doesNotMatch(JSON.stringify(w), /[{]\w+[}]|undefined|null/);
   }
+});
+
+test('plain words that are also folder names are fine', () => {
+  const stats = { ...fullStats(), blocked: ['reports', 'Calendar', 'photos', 'customers', 'team', 'schedule'] };
+  const words = { title: 'The Team Player', why: 'Reports, photos and a calendar.', topics: [{ name: 'Reports for customers', ids: [1] }] };
+  assert.equal(checkWords(words, stats).ok, true);
+});
+
+test('a refusal names the word, so the next try can avoid it', () => {
+  const result = checkWords({ title: 'The Acme Portal Hero', why: 'Because.', topics: [{ name: 'Games', ids: [1] }] }, fullStats());
+  assert.match(result.problems.join('\n'), /title uses "acme portal"/);
+});
+
+test('the longest run has blanks for its day and times, so a line can be true', () => {
+  const b = blanks(fullStats());
+  assert.equal(b.longestDay, 'December 18');
+  assert.match(b.longestFrom, /^\d+(:\d\d)? [ap]m$/);
+  assert.match(b.longestTo, /^\d+(:\d\d)? [ap]m$/);
 });
