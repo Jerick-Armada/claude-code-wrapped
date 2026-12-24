@@ -28,7 +28,7 @@ You decide all of these. Nothing is picked from a list. Write `words.json` in th
 - **title**: up to 28 characters. One this person earned, from what stands out in their numbers and titles. Not the example above.
 - **why**: up to 60 characters. Why they earned it.
 - **topics**: up to 5, each name up to 28 characters. Give every chat title you can place to one topic, by its id, and leave out the ones that say nothing. The page works out the percentages.
-- **lines**: up to 60 characters each, one for each card that can have a line. Short, warm and funny, in everyday words. Joke with the person, never at them. The `temper` card counts cursing and blaming Claude: keep it kind, and kinder still when it is 0.
+- **lines**: up to 60 characters each, one for each card that can have a line. Short, warm and funny, in everyday words. The card already shows its number, so add something new instead of repeating it. Joke with the person, never at them. The `temper` card counts cursing and blaming Claude: keep it kind, and kinder still when it is 0.
 
 Say only what the numbers show. Do not compare two blanks in one line: they can cover different dates. "You slept, it did not" is true only if the run went through the night, so look at `{longestFrom}` and `{longestTo}` first.
 
