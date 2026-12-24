@@ -2,7 +2,7 @@ import { clock, count, day, duration } from './format.mjs';
 import { dayOf } from './stats.mjs';
 
 const MAX_NAME = 28;
-const MAX_LINE = 90;
+const MAX_LINE = 60;
 export const LINES = ['chats', 'days', 'tools', 'topics', 'skills', 'models', 'helpers', 'peak', 'hours', 'longest', 'prs', 'temper'];
 
 // Folder names that say nothing about who the work is for.

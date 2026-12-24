@@ -37,7 +37,7 @@ test('a private name only counts as whole words', () => {
 
 test('too long is refused', () => {
   assert.match(problems({ title: 'x'.repeat(29) }), /title.*28/);
-  assert.match(problems({ lines: { chats: 'x'.repeat(91) } }), /chats.*90/);
+  assert.match(problems({ lines: { chats: 'x'.repeat(61) } }), /chats.*60/);
   assert.match(problems({ topics: [{ name: 'x'.repeat(29), ids: [1] }] }), /topic 1.*28/);
 });
 
