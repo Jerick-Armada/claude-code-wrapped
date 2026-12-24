@@ -44,7 +44,7 @@ function promptText(content) {
 }
 
 function isTyped(o, text) {
-  if (o.isMeta || o.isSidechain) return false;
+  if (o.isMeta || o.isSidechain || o.isCompactSummary || text.startsWith('[Request interrupted by user')) return false;
   if (o.turnOrigin || o.promptSource) return o.turnOrigin === 'human' || o.promptSource === 'typed';
   return o.entrypoint === 'cli' && !text.startsWith('<');
 }

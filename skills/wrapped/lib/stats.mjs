@@ -81,7 +81,7 @@ function teamwork(agents, from) {
 }
 
 function modelName(id) {
-  const model = id.split('/').at(-1);
+  const model = id.split('/').at(-1).replace(/^.*anthropic\./, '');
   const m = model.replace(/\[.*/, '').match(/^claude-(?:([a-z]+)-(\d+)(?:-(\d{1,2}))?|(\d+)(?:-(\d{1,2}))?-([a-z]+))(?:-|$)/);
   if (m) {
     const [family, major, minor] = m[1] ? [m[1], m[2], m[3]] : [m[6], m[4], m[5]];
@@ -114,7 +114,7 @@ function modelShares(answers, others, from) {
     if (out / total < 0.01 && claude.size > 1) add(small, 'Other Claude models', out);
     else add(named, name, out);
   }
-  for (const { name, out } of rest) add(named, name.startsWith('gpt') ? 'GPT, in Codex' : modelName(name), out);
+  for (const { name, app, out } of rest) add(named, app === 'Codex' && name.startsWith('gpt') ? 'GPT, in Codex' : modelName(name), out);
   return {
     items: shares([...biggestFirst(named), ...small]).filter((i) => i.share > 0),
     from,
@@ -157,13 +157,19 @@ function temperOf(typed) {
   };
 }
 
+// "acme-portal" and "AcmePortal" also hide "acme". Longer names are sentences, full of ordinary words.
+function partsOf(folder) {
+  const parts = folder.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return parts.length <= 3 ? parts.filter((p) => p.length > 3) : [];
+}
+
 function privateNames(scans, home) {
   const names = new Set();
   for (const { cwds, branches } of scans) {
     for (const cwd of cwds) {
       const below = relative(home, cwd);
       const path = below.startsWith('..') || isAbsolute(below) ? cwd : below;
-      for (const part of path.split(/[\\/]/)) if (part) names.add(part);
+      for (const part of path.split(/[\\/]/)) if (part) for (const n of [part, ...partsOf(part)]) names.add(n);
     }
     for (const b of branches) names.add(b);
   }
@@ -172,7 +178,7 @@ function privateNames(scans, home) {
 
 const uniqueBy = (list, key) => [...new Map(list.toReversed().map((x) => [key(x), x])).values()].toReversed();
 
-export function buildStats({ scans, daily, timing, others, typed, prs, name, now, home, hasT3 = false, publicPlugins = [] }) {
+export function buildStats({ scans, daily, timing, others, typed, prs, name, now, home, hasT3 = false, publicPlugins = [], keptDays = 30 }) {
   const year = wrappedYear(now);
   const inYear = (at) => new Date(at * 1000).getFullYear() === year;
   const lastDay = `${year}-12-31`;
@@ -184,10 +190,12 @@ export function buildStats({ scans, daily, timing, others, typed, prs, name, now
   const firstAnswer = [...answerDays].toSorted()[0] ?? null;
   const tools = uniqueBy(scans.flatMap((s) => s.tools), (t) => t[0]).filter((t) => inYear(t[2]));
 
-  const totals = Array.isArray(daily?.dailyActivity) && daily.lastComputedDate
-    ? daily.dailyActivity.filter((d) => d.date.startsWith(`${year}-`) && d.date <= daily.lastComputedDate)
-    : [];
-  const covered = totals.length ? daily.lastComputedDate : '';
+  // Claude Code's saved totals count a copied chat twice, so they are used only for days whose chats may be deleted by now.
+  const beforeKept = dayOf(now.getTime() / 1000 - keptDays * 86_400);
+  const lastSaved = daily && (daily.lastComputedDate < beforeKept ? daily.lastComputedDate : beforeKept);
+  const saved = daily ? daily.dailyActivity.filter((d) => d.date.startsWith(`${year}-`) && d.date <= daily.lastComputedDate) : [];
+  const totals = saved.filter((d) => d.date <= lastSaved);
+  const covered = totals.length ? lastSaved : '';
 
   // Chats: each main file counts on the day of its first own answer.
   const chatStart = new Map();
@@ -200,7 +208,7 @@ export function buildStats({ scans, daily, timing, others, typed, prs, name, now
   for (const [, , at] of tools) if (dayOf(at) > covered) add(toolDays, dayOf(at));
   const [topDay, topDayCount] = biggestFirst(toolDays)[0] ?? [];
 
-  const active = [...new Set([...totals.map((d) => d.date), ...answerDays])].toSorted();
+  const active = [...new Set([...saved.map((d) => d.date), ...answerDays])].toSorted();
   const [streak, streakEnd] = streakOf(active);
   const from = active[0] ?? to;
 

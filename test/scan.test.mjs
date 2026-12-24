@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { scanFile } from '../skills/wrapped/lib/scan.mjs';
 import { scanAll } from '../skills/wrapped/lib/pool.mjs';
@@ -69,4 +70,30 @@ test('"wtf, I told you" is 1 curse and 1 blame; class, assess and putative are n
   assert.deepEqual(temper('wtf, I told you'), { curses: ['wtf'], blames: 1 });
   assert.deepEqual(temper('class assess putative scrap'), { curses: [], blames: 0 });
   assert.deepEqual(temper('Tangina, you’re wrong'), { curses: ['tangina'], blames: 1 });
+});
+
+test('friendly phrases are not blame', () => {
+  for (const text of ['You keep the tests green, thanks', 'you never know', 'can you keep going']) assert.equal(temper(text).blames, 0, text);
+  for (const text of ['you keep breaking it', 'you never listen', 'you kept ignoring me']) assert.equal(temper(text).blames, 1, text);
+});
+
+test('typed: a summary of an old chat and an interrupt marker are not typed', async () => {
+  const home = makeHome({ chats: { 'p/a.jsonl': [
+    asks({ text: 'they said wtf you broke it', entrypoint: 'cli', isCompactSummary: true, uuid: 'u1' }),
+    asks({ text: '[Request interrupted by user]', entrypoint: 'cli', uuid: 'u2' }),
+    asks({ text: '[Request interrupted by user for tool use]', entrypoint: 'cli', uuid: 'u3' }),
+    asks({ text: 'hello', entrypoint: 'cli', uuid: 'u4' }),
+  ] } });
+  assert.deepEqual((await scanFile(join(home, '.claude/projects/p/a.jsonl'))).typed.map((t) => t.id), ['u4']);
+});
+
+test('one folder that cannot be read does not lose the others', { skip: process.platform === 'win32' || process.getuid() === 0 }, async () => {
+  const home = makeHome({ chats: { 'ok/a.jsonl': [says({ id: 'a', at: 1_790_000_000 })], 'locked/b.jsonl': [says({ id: 'b', at: 1_790_000_000 })] } });
+  const locked = join(home, '.claude/projects/locked');
+  chmodSync(locked, 0o000);
+  try {
+    assert.equal((await scanAll(join(home, '.claude/projects'), { workers: 1 })).length, 1);
+  } finally {
+    chmodSync(locked, 0o755);
+  }
 });

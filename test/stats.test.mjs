@@ -61,10 +61,10 @@ const daily = {
   ],
 };
 
-test('daily totals win up to lastComputedDate, chats fill the days after it', () => {
+test('daily totals win on days whose chats may be deleted, chats fill the days after', () => {
   const day = 86400;
   const scans = [0, 1].map((d) => scan({ messages: answers([NOON + d * day]), tools: [[`t${d}`, 'Bash', NOON + d * day, null]] }));
-  const s = build({ scans, daily });
+  const s = build({ scans, daily, keptDays: 20 });
   assert.equal(s.chats.count, 4 + 2 + 1);
   assert.deepEqual(s.tools, { count: 151, topDay: '2026-11-30', topDayCount: 100 });
   assert.deepEqual(s.days.active, ['2026-11-30', '2026-12-01', '2026-12-02']);
@@ -102,7 +102,7 @@ test('model shares add up to 100, by words written, with small and GPT models jo
   const m = (model, out) => scan({ messages: [[`x${n}`, NOON, model, out]] });
   const s = build({
     scans: [m('claude-opus-5-5', 700), m('claude-opus-4-1-20250805', 200), m('claude-haiku-4-5-20251001', 5), m('claude-3-5-haiku-20241022', 4)],
-    others: [{ name: 'gpt-6-sol', out: 60 }, { name: 'gpt-5.6-sol', out: 31 }],
+    others: [{ name: 'gpt-6-sol', app: 'Codex', out: 60 }, { name: 'gpt-5.6-sol', app: 'Codex', out: 31 }],
   });
   assert.deepEqual(s.models.items, [
     { name: 'Opus 5.5', share: 70 }, { name: 'Opus 4.1', share: 20 },
@@ -135,7 +135,7 @@ test('titles: main chats only, at most 350, spread evenly', () => {
 
 test('private names: folders below home and branches', () => {
   const s = build({ scans: [scan({ cwds: ['/home/pat/code/acme-portal'], branches: ['fix/acme-login'] })] });
-  assert.deepEqual(s.blocked.toSorted(), ['acme-portal', 'code', 'fix/acme-login']);
+  assert.deepEqual(s.blocked.toSorted(), ['acme', 'acme-portal', 'code', 'fix/acme-login', 'portal']);
 });
 
 test('temper: needs the T3 Code record when T3 Code is used, and strong words get stars', () => {
@@ -176,4 +176,29 @@ test('a model too small to show does not set the date', () => {
 test('a model used through another tool joins the same name', () => {
   const s = build({ scans: [scan({ messages: [['z', NOON, 'claude-opus-5-5', 50]] })], others: [{ name: 'anthropic/claude-opus-5-5', out: 50, from: '2026-08-01' }] });
   assert.deepEqual(s.models, { items: [{ name: 'Opus 5.5', share: 100 }], from: '2026-12-01', othersFrom: '2026-08-01' });
+});
+
+test('private names: parts of a short folder name count, parts of a sentence do not', () => {
+  const s = build({ scans: [scan({ cwds: ['/home/pat/AcmePortal/bdo/2026-12-24-do-you-know-the-thing'] })] });
+  assert.deepEqual(s.blocked.toSorted(), ['2026-12-24-do-you-know-the-thing', 'Acme', 'AcmePortal', 'Portal', 'bdo']);
+});
+
+test('the last 30 days come from the chats, so a copied chat in the saved totals is not counted twice', () => {
+  const messages = answers([NOON]);
+  const daily = { lastComputedDate: '2026-12-20', dailyActivity: [
+    { date: '2026-11-10', sessionCount: 5, toolCallCount: 50 }, { date: '2026-12-01', sessionCount: 2, toolCallCount: 4 },
+  ] };
+  const scans = [scan({ messages, tools: [['t', 'Bash', NOON, null]] }), scan({ messages, tools: [['t', 'Bash', NOON, null]] })];
+  const s = build({ scans, daily, keptDays: 30 });
+  assert.deepEqual([s.chats.count, s.tools.count], [6, 51]);
+  const short = build({ scans, daily, keptDays: 7 });
+  assert.deepEqual([short.chats.count, short.tools.count], [7, 54]);
+});
+
+test('model names: a GPT model outside Codex is not called Codex, and cloud names are cleaned', () => {
+  const s = build({
+    scans: [scan({ messages: answers([NOON], { model: 'us.anthropic.claude-sonnet-4-20250514-v1:0', out: 50 }) })],
+    others: [{ name: 'gpt-5.2', out: 30, from: '2026-12-01' }, { name: 'gpt-5.2', app: 'Codex', out: 20, from: '2026-12-01' }],
+  });
+  assert.deepEqual(s.models.items.map((i) => i.name), ['Sonnet 4', 'gpt-5.2', 'GPT, in Codex']);
 });

@@ -13,7 +13,16 @@ function readJson(file) {
 
 export function readDaily(claudeDir) {
   const d = readJson(join(claudeDir, 'stats-cache.json'));
-  return Array.isArray(d?.dailyActivity) && typeof d.lastComputedDate === 'string' ? d : null;
+  const isDate = (v) => /^\d{4}-\d\d-\d\d$/.test(v);
+  const known = Array.isArray(d?.dailyActivity) && isDate(d.lastComputedDate)
+    && d.dailyActivity.every((r) => isDate(r?.date) && Number.isFinite(r.sessionCount) && Number.isFinite(r.toolCallCount));
+  return known ? d : null;
+}
+
+// Claude Code deletes chats after 30 days unless the person set another number.
+export function readKeptDays(claudeDir) {
+  const days = readJson(join(claudeDir, 'settings.json'))?.cleanupPeriodDays;
+  return Number.isFinite(days) ? Math.min(30, Math.max(0, days)) : 30;
 }
 
 export function readPublicPlugins(claudeDir) {
@@ -109,7 +118,7 @@ async function readCodex(home, year) {
       if (payload.model) model = payload.model;
       const total = payload.info?.total_token_usage?.output_tokens;
       if (!Number.isFinite(total)) return;
-      if (total > last && timestamp?.startsWith(`${year}-`)) found.push({ name: model, out: total - last, day: timestamp.slice(0, 10) });
+      if (total > last && timestamp?.startsWith(`${year}-`)) found.push({ name: model, app: 'Codex', out: total - last, day: timestamp.slice(0, 10) });
       last = total;
     }).catch(() => {});
   }
@@ -128,11 +137,12 @@ async function readOpenCode(home, year) {
 
 export async function readOthers(home, year) {
   const byModel = new Map();
-  for (const { name, out, day } of [...(await readCodex(home, year)), ...(await readOpenCode(home, year))]) {
-    const m = byModel.get(name) ?? { name, out: 0, from: day };
+  for (const { name, app, out, day } of [...(await readCodex(home, year)), ...(await readOpenCode(home, year))]) {
+    const key = `${app}/${name}`;
+    const m = byModel.get(key) ?? { name, ...(app && { app }), out: 0, from: day };
     m.out += out;
     if (day < m.from) m.from = day;
-    byModel.set(name, m);
+    byModel.set(key, m);
   }
   return byModel.size ? [...byModel.values()] : null;
 }

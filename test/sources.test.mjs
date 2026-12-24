@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
-import { readDaily, readTiming, readOthers, readTyped, readPrs, readName, readPublicPlugins, usesT3 } from '../skills/wrapped/lib/sources.mjs';
+import { readDaily, readKeptDays, readTiming, readOthers, readTyped, readPrs, readName, readPublicPlugins, usesT3 } from '../skills/wrapped/lib/sources.mjs';
 import { makeHome, put } from './fixtures.mjs';
 
 const sqlite = await import('node:sqlite').catch(() => null);
@@ -22,7 +22,11 @@ test('each reader returns null for an empty home', async () => {
 
 test('daily totals in an unknown shape are not used', () => {
   assert.equal(readDaily(join(makeHome({ statsCache: { days: {} } }), '.claude')), null);
-  const good = { lastComputedDate: '2026-12-01', dailyActivity: [] };
+  const row = { date: '2026-12-01', sessionCount: 1, toolCallCount: 2 };
+  const read = (statsCache) => readDaily(join(makeHome({ statsCache }), '.claude'));
+  for (const bad of [null, { day: '2026-12-01' }, { ...row, date: 5 }, { date: row.date, sessions: 1 }]) assert.equal(read({ lastComputedDate: '2026-12-01', dailyActivity: [row, bad] }), null);
+  assert.equal(read({ lastComputedDate: 'soon', dailyActivity: [row] }), null);
+  const good = { lastComputedDate: '2026-12-01', dailyActivity: [row] };
   assert.deepEqual(readDaily(join(makeHome({ statsCache: good }), '.claude')), good);
 });
 
@@ -44,7 +48,7 @@ test('Codex running totals 10, 25, 25, 40 are 40 written, this year only', async
     ...[10, 25, 25, 40].map((n) => count(`${y}-08-03T00:00:0${n % 7}Z`, n)),
   ];
   const home = makeHome({ codex: { 'sessions/2026/08/rollout-a.jsonl': session(2026), 'archived_sessions/rollout-b.jsonl': session(2025) } });
-  assert.deepEqual(await readOthers(home, 2026), [{ name: 'gpt-6-sol', out: 40, from: '2026-08-03' }]);
+  assert.deepEqual(await readOthers(home, 2026), [{ name: 'gpt-6-sol', app: 'Codex', out: 40, from: '2026-08-03' }]);
 });
 
 test('GitHub: one request gives opened, merged and 12 months', async () => {
@@ -89,4 +93,13 @@ test('public plugins are the ones from Anthropic marketplaces', () => {
   put(home, '.claude/plugins/known_marketplaces.json', JSON.stringify({ official: { source: { source: 'github', repo: 'anthropics/x' } }, mine: { source: { source: 'github', repo: 'pat/x' } } }));
   put(home, '.claude/plugins/installed_plugins.json', JSON.stringify({ version: 2, plugins: { 'superpowers@official': [], 'acme@mine': [] } }));
   assert.deepEqual(readPublicPlugins(join(home, '.claude')), ['superpowers']);
+});
+
+test('chats are kept 30 days, or fewer when the person set fewer', () => {
+  const kept = (settings) => {
+    const home = makeHome();
+    if (settings) put(home, '.claude/settings.json', JSON.stringify(settings));
+    return readKeptDays(join(home, '.claude'));
+  };
+  assert.deepEqual([kept(), kept({ cleanupPeriodDays: 7 }), kept({ cleanupPeriodDays: 999 }), kept({ cleanupPeriodDays: 'x' })], [30, 7, 30, 30]);
 });

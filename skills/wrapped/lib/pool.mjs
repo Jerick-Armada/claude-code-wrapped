@@ -4,18 +4,21 @@ import { join } from 'node:path';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { scanFile } from './scan.mjs';
 
-function chatFiles(root) {
-  let names;
+// Folder by folder, so one that is locked or just got deleted does not lose the rest.
+function chatFiles(folder) {
+  let entries;
   try {
-    names = readdirSync(root, { recursive: true });
+    entries = readdirSync(folder, { withFileTypes: true });
   } catch {
     return [];
   }
-  return names.filter((n) => n.endsWith('.jsonl')).flatMap((n) => {
-    const file = join(root, n);
+  return entries.flatMap((entry) => {
+    const path = join(folder, entry.name);
+    if (entry.isDirectory()) return chatFiles(path);
+    if (!entry.name.endsWith('.jsonl')) return [];
     try {
-      const s = statSync(file);
-      return s.isFile() ? [{ file, size: s.size, born: s.birthtimeMs || s.mtimeMs }] : [];
+      const s = statSync(path);
+      return s.isFile() ? [{ file: path, size: s.size, born: s.birthtimeMs || s.mtimeMs }] : [];
     } catch {
       return [];
     }
