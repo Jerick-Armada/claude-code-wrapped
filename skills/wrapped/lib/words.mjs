@@ -1,0 +1,138 @@
+import { clock, count, day, duration } from './format.mjs';
+import { dayOf } from './stats.mjs';
+
+const MAX_NAME = 28;
+const MAX_LINE = 90;
+export const LINES = ['chats', 'days', 'tools', 'topics', 'skills', 'models', 'helpers', 'peak', 'hours', 'longest', 'prs', 'temper'];
+
+// Folder names that say nothing about who the work is for.
+const GENERAL = new Set(
+  ('app apps api web site website websites backend frontend server servers client docs doc test tests code coding src main master dev '
+  + 'staging tools tool scripts mobile database data desktop downloads documents projects project work worktrees scratch users home '
+  + 'claude codex github agent agents skill skills plugin plugins game games shop store phone cloud review reviews research design '
+  + 'system library build fix feat feature chore the and for with').split(' '),
+);
+
+export function blanks(stats) {
+  const { chats, days, tools, helpers, peak, hours, longest, prs, models, temper } = stats;
+  const peakAt = peak && peak.minute * 60;
+  return Object.fromEntries(Object.entries({
+    chats: chats && count(chats.count),
+    activeDays: days && count(days.active.length),
+    streak: days && count(days.streak),
+    tools: tools && count(tools.count),
+    topDay: tools && day(tools.topDay),
+    topDayTools: tools && count(tools.topDayCount),
+    helpers: helpers && count(helpers.count),
+    peak: peak && count(peak.count),
+    peakTime: peak && `${day(dayOf(peakAt))} at ${clock(peakAt)}`,
+    agentHours: hours && count(Math.round(hours.agent)),
+    agentDays: hours && hours.agent >= 48 && count(Math.floor(hours.agent / 24)),
+    longest: longest && duration(longest.minutes),
+    prs: prs && count(prs.opened),
+    merged: prs && count(prs.merged),
+    topModel: models && models.items[0].name,
+    curses: temper && count(temper.curses),
+    blames: temper && count(temper.blames),
+  }).filter(([, v]) => v));
+}
+
+const wordsOf = (text) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+function privateMatcher(blocked) {
+  const names = new Set();
+  let longest = 0;
+  for (const name of blocked) {
+    const parts = wordsOf(name);
+    const joined = parts.join('');
+    if (joined.length < 4 || parts.every((p) => GENERAL.has(p))) continue;
+    names.add(joined);
+    longest = Math.max(longest, joined.length);
+  }
+  return (text) => {
+    const words = wordsOf(text);
+    return words.some((_, i) => {
+      let run = '';
+      for (let j = i; j < words.length && run.length <= longest; j++) if (names.has(run += words[j])) return true;
+      return false;
+    });
+  };
+}
+
+export function checkWords(input, stats) {
+  const problems = [];
+  const known = blanks(stats);
+  const isPrivate = privateMatcher(stats.blocked);
+  const w = input && typeof input === 'object' ? input : {};
+
+  const check = (label, text, max, { digits }) => {
+    if (typeof text !== 'string' || !text.trim()) {
+      problems.push(`${label} is missing.`);
+      return '';
+    }
+    for (const [blank, key] of text.matchAll(/\{(\w*)\}/g)) if (!Object.hasOwn(known, key)) problems.push(`${label} uses ${blank}, which has no value here.`);
+    if (!digits && /\d/.test(text.replace(/\{\w*\}/g, ''))) problems.push(`${label} has a number in it. Use a blank like {chats} instead.`);
+    const filled = text.trim().replace(/\{(\w*)\}/g, (blank, key) => known[key] ?? blank);
+    if (filled.length > max) problems.push(`${label} is longer than ${max} characters.`);
+    if (isPrivate(filled)) problems.push(`${label} uses one of this person's folder, project or branch names. Say what kind of thing it is instead.`);
+    return filled;
+  };
+
+  const title = check('title', w.title, MAX_NAME, { digits: true });
+  const why = check('why', w.why, MAX_LINE, { digits: false });
+
+  const lines = {};
+  for (const [key, text] of Object.entries(w.lines ?? {})) {
+    if (LINES.includes(key)) lines[key] = check(`line "${key}"`, text, MAX_LINE, { digits: false });
+    else problems.push(`There is no card called "${key}".`);
+  }
+
+  const ids = new Set(stats.titles.map((t) => t.id));
+  const used = new Set();
+  const topics = (Array.isArray(w.topics) ? w.topics : []).map((topic, i) => {
+    const label = `topic ${i + 1}`;
+    const name = check(label, topic?.name, MAX_NAME, { digits: true });
+    const own = Array.isArray(topic?.ids) ? topic.ids : [];
+    for (const id of own) {
+      if (!ids.has(id)) problems.push(`${label} has chat ${id}, which does not exist.`);
+      else if (used.has(id)) problems.push(`${label} has chat ${id}, which is already in another topic.`);
+      used.add(id);
+    }
+    return { name, share: Math.round((own.length / Math.max(1, ids.size)) * 100) };
+  });
+  if (ids.size && !topics.length) problems.push('topics are missing.');
+
+  if (problems.length) return { ok: false, problems };
+  return {
+    ok: true,
+    words: {
+      title, why, lines: { ...plainWords(stats).lines, ...lines },
+      topics: topics.filter((t) => t.share > 0).toSorted((a, b) => b.share - a.share).slice(0, 5),
+    },
+  };
+}
+
+// Used when Claude's words are missing or refused.
+export function plainWords(stats) {
+  const { days, peak, prs, temper, tools, hours } = stats;
+  const b = blanks(stats);
+  const [title, why] = peak?.count >= 5 ? ['The Orchestrator', `You had ${b.peak} agents working at once.`]
+    : days?.streak >= 14 ? ['The Daily Driver', `You came back ${b.streak} days in a row.`]
+    : prs?.opened >= 100 ? ['The Shipper', `You opened ${b.prs} PRs.`]
+    : ['The Builder', 'You made things with Claude Code.'];
+  const lines = {
+    chats: 'Here is every one.',
+    days: 'You kept coming back.',
+    topics: 'What your chats were about.',
+    skills: 'The ones you kept using.',
+    models: 'It did most of the writing.',
+    helpers: 'You did not work alone.',
+    peak: 'That is a full room.',
+    longest: 'No coffee break.',
+    prs: 'Somebody had to review those.',
+    ...(tools && { tools: `${b.topDay} was your busiest day.` }),
+    ...(hours && { hours: b.agentDays ? `That is ${b.agentDays} full days of work.` : 'All of it while you did something else.' }),
+    ...(temper && { temper: temper.curses + temper.blames ? 'Claude forgives you.' : 'Not one bad word. Claude noticed.' }),
+  };
+  return { title, why, topics: [], lines };
+}
