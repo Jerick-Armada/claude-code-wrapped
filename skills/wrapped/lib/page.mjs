@@ -15,6 +15,8 @@ const COLORS = {
 const k = (text) => `<p class="k">${esc(text)}</p>`;
 const p = (text, more = '') => `<p class="p ${more}">${esc(text)}</p>`;
 const h = (text, more = '') => `<p class="h ${more}">${esc(text)}</p>`;
+// A word of ten letters or more does not fit on one line in the larger size.
+const nameSize = (text) => (text.length > 16 || /\S{10}/.test(text) ? 'long' : 'mid');
 const num = (n) => `<div class="num" data-n="${Math.round(n)}"></div>`;
 const end = (...parts) => `<div class="end">${parts.join('')}</div>`;
 const list = (items, label) => {
@@ -88,7 +90,7 @@ function bodies(s, w) {
     chats: chats && `${k('You and Claude had')}${num(chats.count)}${k(chats.count === 1 ? 'chat' : 'chats')}${p(line.chats)}${chatSquares(chats.count)}`,
     days: days && `${k('You showed up')}${num(days.active.length)}${k(`${days.active.length === 1 ? 'day' : 'days'} out of ${count(days.total)}`)}${end(calendar(days), days.streak > 2 ? p(`The yellow part is ${days.streak} days in a row.`, 'gap hot') : '', p(line.days))}`,
     tools: tools && `${k('Claude ran a tool')}${num(tools.count)}${k(tools.count === 1 ? 'time for you' : 'times for you')}${end(h(line.tools), p(`${plural(tools.topDayCount, 'run')} on ${day(tools.topDay)}.${pace(tools.topDayCount)}`, 'gap'))}`,
-    topics: w.topics.length && `${k('Your favorite topic is')}${h(w.topics[0].name, 'mid')}${p(line.topics, 'gap')}${end(list(w.topics.map((t) => ({ name: t.name, value: t.share })), (v) => `${v}%`))}`,
+    topics: w.topics.length && `${k('Your favorite topic is')}${h(w.topics[0].name, nameSize(w.topics[0].name))}${p(line.topics, 'gap')}${end(list(w.topics.map((t) => ({ name: t.name, value: t.share })), (v) => `${v}%`))}`,
     skills: skills && `${h(skills.length > 1 ? `Your top ${skills.length} skills` : 'Your top skill')}${p(line.skills, 'gap')}${end(list(skills.map((x, i) => ({ name: `${i + 1}. ${x.name}`, value: x.count })), count))}`,
     models: models && `${k('Your favorite model is')}${h(models.items[0].name, 'big')}${p(line.models, 'gap')}${end(
       list(models.items.map((m) => ({ name: m.name, value: m.share })), (v) => `${v}%`),
@@ -108,7 +110,7 @@ export function renderPage(stats, words) {
   const rows = shareRows(stats);
   const intro = stats.name ? `${stats.name}, you are` : 'You are';
   const footer = `Claude Code Wrapped ${stats.year}`;
-  inside.push(['share', `<div class="strip">${colors.map((c) => `<i style="background:${c}"></i>`).join('')}</div>${k(intro)}${h(words.title, words.title.length > 16 ? 'long' : 'mid')}${p(words.why, 'gap')}${end(
+  inside.push(['share', `<div class="strip">${colors.map((c) => `<i style="background:${c}"></i>`).join('')}</div>${k(intro)}${h(words.title, nameSize(words.title))}${p(words.why, 'gap')}${end(
     `<dl>${rows.map(([name, value]) => `<dt>${esc(name)}</dt><dd>${esc(value)}</dd>`).join('')}</dl>`,
     '<button class="save">Save as picture</button>')}`]);
 

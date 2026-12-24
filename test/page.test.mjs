@@ -65,3 +65,11 @@ test('one of something reads right', () => {
   assert.match(card(html, 'helpers'), /helper sent/);
   assert.match(card(html, 'temper'), />time</);
 });
+
+test('a title or topic with a long word gets the smaller size, so the word is not cut in two', () => {
+  const words = (title, topic) => ({ ...plainWords(fullStats()), title, topics: [{ name: topic, share: 60 }] });
+  const html = renderPage(fullStats(), words('The Orchestrator', 'Infrastructure'));
+  assert.match(card(html, 'share'), /class="h long">The Orchestrator/);
+  assert.match(card(html, 'topics'), /class="h long">Infrastructure/);
+  assert.match(card(renderPage(fullStats(), words('The Builder', 'Games')), 'share'), /class="h mid">The Builder/);
+});
