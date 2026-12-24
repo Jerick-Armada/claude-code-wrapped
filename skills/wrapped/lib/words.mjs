@@ -16,6 +16,13 @@ const GENERAL = new Set(
   + 'infra infrastructure security finance marketing sales email emails mail chat chats message messages maps dashboard dashboards '
   + 'analytics charts model models training learning components features rules plan plans spec specs steps practice laptop production '
   + 'release releases deploy deploys trial start next time files folder folders import export sync search blog news recipes notes '
+  + 'get there one two three only out stop win wins big fast free half size wait count run runs card cards turn turns check checks audit '
+  + 'board boards core copy draft drafts fork general goal goals guard head history hub join kit lab lane lesson lessons life link links '
+  + 'live load log logs machine merge monitor notebook number numbers package packages point points proof prototype push record records '
+  + 'role roles room rule screen screens sheet sheets shot shots speed summary tab tabs template templates watch watcher week weekly '
+  + 'attention break breaks critical comment comments commit controls domain footer fresh module modules native node react storage token '
+  + 'tokens update updates setup context contexts architecture compliance integration integrations migration migrations product products '
+  + 'schema secret secrets scaling hook hooks settled small new old src lib libs api apis tmp var aws ios pdf css you know thing things '
   + 'browser windows android layout preview checkout contacts permits crews coverage measure expected libraries').split(' '),
 );
 
@@ -46,6 +53,7 @@ export function blanks(stats) {
   }).filter(([, v]) => v));
 }
 
+const BLANK = /\{\s*(\w*)\s*\}/g;
 const wordsOf = (text) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 function privateMatcher(blocked) {
@@ -54,7 +62,7 @@ function privateMatcher(blocked) {
   for (const name of blocked) {
     const parts = wordsOf(name);
     const joined = parts.join('');
-    if (joined.length < 4 || parts.every((p) => GENERAL.has(p))) continue;
+    if (joined.length < 3 || parts.every((p) => GENERAL.has(p))) continue;
     names.add(joined);
     longest = Math.max(longest, joined.length);
   }
@@ -74,16 +82,21 @@ export function checkWords(input, stats) {
   const privateIn = privateMatcher(stats.blocked);
   const w = input && typeof input === 'object' ? input : {};
 
-  const check = (label, text, max, { digits }) => {
+  const check = (label, text, max, { digits, temper = false }) => {
     if (typeof text !== 'string' || !text.trim()) {
       problems.push(`${label} is missing.`);
       return '';
     }
-    for (const [blank, key] of text.matchAll(/\{(\w*)\}/g)) if (!Object.hasOwn(known, key)) problems.push(`${label} uses ${blank}, which has no value here.`);
-    if (!digits && /\d/.test(text.replace(/\{\w*\}/g, ''))) problems.push(`${label} has a number in it. Use a blank like {chats} instead.`);
-    const filled = text.trim().replace(/\{(\w*)\}/g, (blank, key) => known[key] ?? blank);
+    for (const [blank, key] of text.matchAll(BLANK)) {
+      if (!Object.hasOwn(known, key)) problems.push(`${label} uses ${blank}, which has no value here.`);
+      else if (!temper && /^(curses|blames)$/.test(key)) problems.push(`${label} uses ${blank}, which belongs only on the temper card.`);
+    }
+    const own = text.replace(BLANK, ' | ');
+    if (/[{}]/.test(own)) problems.push(`${label} has a { or } that is not part of a blank.`);
+    if ((digits ? /\d[\d.,]*\d/ : /\d/).test(own)) problems.push(`${label} has a number in it. Use a blank like {chats} instead.`);
+    const filled = text.trim().replace(BLANK, (blank, key) => known[key] ?? blank);
     if (filled.length > max) problems.push(`${label} is longer than ${max} characters.`);
-    const found = privateIn(filled);
+    const found = privateIn(own);
     if (found) problems.push(`${label} uses "${found}", one of this person's folder, project or branch names. Say what kind of thing it is instead.`);
     return filled;
   };
@@ -93,7 +106,7 @@ export function checkWords(input, stats) {
 
   const lines = {};
   for (const [key, text] of Object.entries(w.lines ?? {})) {
-    if (LINES.includes(key)) lines[key] = check(`line "${key}"`, text, MAX_LINE, { digits: false });
+    if (LINES.includes(key)) lines[key] = check(`line "${key}"`, text, MAX_LINE, { digits: false, temper: key === 'temper' });
     else problems.push(`There is no card called "${key}".`);
   }
 

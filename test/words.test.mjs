@@ -83,3 +83,36 @@ test('the longest run has blanks for its day and times, so a line can be true', 
   assert.match(b.longestFrom, /^\d+(:\d\d)? [ap]m$/);
   assert.match(b.longestTo, /^\d+(:\d\d)? [ap]m$/);
 });
+
+test('a client name that is only part of a folder name is refused', () => {
+  const stats = { ...fullStats(), blocked: ['acme-portal', 'acme', 'portal', 'bdo'] };
+  assert.match(problems({ title: 'The Acme Whisperer' }, stats), /title uses "acme"/);
+  assert.match(problems({ topics: [{ name: 'BDO tools', ids: [1] }] }, stats), /topic 1 uses "bdo"/);
+});
+
+test('everyday words are fine even when a folder uses them', () => {
+  const stats = { ...fullStats(), blocked: ['one', 'run', 'get', 'there', 'fast', 'turns', 'board', 'src', 'api'] };
+  assert.equal(check({ why: 'One run, and you get there fast.' }, stats).ok, true);
+});
+
+test('cursing numbers stay on the cursing card', () => {
+  assert.equal(check({ lines: { temper: '{curses} and {blames}.' } }).ok, true);
+  assert.match(problems({ why: 'You cursed {curses} times.' }), /why.*\{curses\}/);
+  assert.match(problems({ title: 'Blamed {blames} times' }), /title.*\{blames\}/);
+  assert.match(problems({ lines: { chats: '{curses} bad words' } }), /chats.*\{curses\}/);
+});
+
+test('a big number in a title or topic is refused, a name like 3D games is not', () => {
+  assert.match(problems({ title: 'Boss of 10,000 Agents' }), /title.*number/);
+  assert.match(problems({ topics: [{ name: '900 fixes', ids: [1] }] }), /topic 1.*number/);
+  assert.equal(check({ title: 'The 3D Printer' }).ok, true);
+});
+
+test('a filled-in date or count is never taken for a private name', () => {
+  assert.equal(check({}, { ...fullStats(), blocked: ['december', '31'] }).ok, true);
+});
+
+test('a blank with spaces works, and a broken one is refused', () => {
+  assert.equal(check({ why: '{ peak } agents at once.' }).words.why, '31 agents at once.');
+  assert.match(problems({ why: '{peak agents at once.' }), /why.*\{/);
+});
