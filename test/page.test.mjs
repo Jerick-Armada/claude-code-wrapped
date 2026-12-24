@@ -1,5 +1,6 @@
 process.env.TZ = 'UTC';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { renderPage } from '../skills/wrapped/lib/page.mjs';
 import { plainWords } from '../skills/wrapped/lib/words.mjs';
@@ -72,4 +73,12 @@ test('a title or topic with a long word gets the smaller size, so the word is no
   assert.match(card(html, 'share'), /class="h long">The Orchestrator/);
   assert.match(card(html, 'topics'), /class="h long">Infrastructure/);
   assert.match(card(renderPage(fullStats(), words('The Builder', 'Games')), 'share'), /class="h mid">The Builder/);
+});
+
+test('the tap areas sit under the cards, so the Save button works in older browsers', () => {
+  const css = readFileSync(new URL('../skills/wrapped/assets/page.css', import.meta.url), 'utf8');
+  const layer = (rule) => Number(css.match(new RegExp(`^\\${rule} \\{[^}]*z-index: (\\d+)`, 'm'))[1]);
+  assert.ok(layer('.card') > layer('.tap'));
+  assert.match(css, /^\.card \{[^}]*pointer-events: none/m);
+  assert.match(css, /^\.save \{[^}]*pointer-events: auto/m);
 });
