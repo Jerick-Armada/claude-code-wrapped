@@ -128,3 +128,10 @@ test('a name made only of everyday words is a doubt, a single everyday word is n
   assert.deepEqual(check({ title: 'The Fresh Start Hero' }, stats).doubts, ['title uses "fresh start".']);
   assert.deepEqual(check({ why: 'So many reports.' }, stats).doubts, []);
 });
+
+test('everyday English and words from our own cards are never doubts', () => {
+  const words = 'that not days day first just once right second merged fixes office helpers agents skills whole'.split(' ');
+  const stats = { ...fullStats(), blocked: ['helpers', 'skills'], doubtful: words };
+  const result = check({ title: 'The Second Opinion', why: 'That was not just once.', lines: { helpers: '{helpers} helpers, whole days.', prs: 'First fixes, right?' } }, stats);
+  assert.deepEqual([result.ok, result.doubts], [true, []]);
+});

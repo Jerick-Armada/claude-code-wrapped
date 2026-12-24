@@ -5,7 +5,7 @@ const MAX_NAME = 28;
 const MAX_LINE = 60;
 export const LINES = ['chats', 'days', 'tools', 'topics', 'skills', 'models', 'helpers', 'peak', 'hours', 'longest', 'prs', 'temper'];
 
-// Folder names that say nothing about who the work is for.
+// Words that say nothing about who the work is for, though folders and branches use them.
 const GENERAL = new Set(
   ('app apps api web site website websites backend frontend server servers client docs doc test tests code coding src main master dev '
   + 'staging tools tool scripts mobile database data desktop downloads documents projects project work worktrees scratch users home '
@@ -23,6 +23,16 @@ const GENERAL = new Set(
   + 'attention break breaks critical comment comments commit controls domain footer fresh module modules native node react storage token '
   + 'tokens update updates setup context contexts architecture compliance integration integrations migration migrations product products '
   + 'schema secret secrets scaling hook hooks settled small new old src lib libs api apis tmp var aws ios pdf css you know thing things '
+  + 'a an it its this that these those he she they we our your their his her my me him them us who what when where why how which not no '
+  + 'yes all any some every each more most less least much many few lot lots other another same such own both either than then so as at by '
+  + 'to of in on off up down into onto over under about after before again still never always ever once twice also even just very too back '
+  + 'is are was were be been being am do does did done will would can could should may might must have has had having make makes made making '
+  + 'keep keeps kept say says said go goes going went gone come comes came take takes took let lets got give gives gave want wants need '
+  + 'needs see sees saw seen look looks show shows find finds use uses used ask asks asked tell tells told try tries tried first last '
+  + 'second third day days night nights month months year years hour hours minute minutes today now later soon early late morning lunch '
+  + 'dinner coffee sleep rest good better best bad worse worst great nice kind real right wrong left long short high low open opens close '
+  + 'closed full empty whole part parts way ways hand hands head heads eye eyes name names word words line lines fixes fixed bug bugs '
+  + 'merged merges reviewer reviewers helper helpers boss bosses doubt opinion office person thanks please hello world party '
   + 'browser windows android layout preview checkout contacts permits crews coverage measure expected libraries').split(' '),
 );
 
