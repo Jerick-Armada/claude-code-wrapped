@@ -58,3 +58,14 @@ dd { font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
 @media (prefers-reduced-motion: reduce) {
   *, *::after { transition: none !important; animation: none !important; }
 }
+/* Printed or saved as a PDF: every card, one per page. */
+@media print {
+  @page { size: 480px 768px; margin: 0; }
+  *, *::after { transition: none !important; animation: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { display: block; height: auto; overflow: visible; background: none; }
+  #deck { display: block; width: 480px; height: auto; aspect-ratio: auto; }
+  .card { position: relative; width: 480px; height: 768px; border-radius: 0; visibility: visible !important; opacity: 1 !important; transform: none !important; break-inside: avoid; break-after: page; }
+  .card:last-of-type { break-after: auto; }
+  .in { padding: 6cqw 7cqw 7cqw; }
+  .tap, .save, .start { display: none; }
+}

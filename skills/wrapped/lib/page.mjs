@@ -86,7 +86,7 @@ function bodies(s, w) {
   const { chats, days, tools, skills, models, helpers, peak, hours, longest, prs, temper } = s;
   const span = s.from === s.to ? day(s.to) : `${day(s.from)} to ${day(s.to)}`;
   return {
-    opening: `${k(s.name ? `${s.name}, this was your` : 'This was your')}<div class="num" data-plain="1" data-n="${s.year}"></div>${h('with Claude Code')}${end(p(span), p('Tap to start', 'gap hot'))}`,
+    opening: `${k(s.name ? `${s.name}, this was your` : 'This was your')}<div class="num" data-plain="1" data-n="${s.year}"></div>${h('with Claude Code')}${end(p(span), p('Tap to start', 'gap hot start'))}`,
     chats: chats && `${k('You and Claude had')}${num(chats.count)}${k(chats.count === 1 ? 'chat' : 'chats')}${p(line.chats)}${chatSquares(chats.count)}`,
     days: days && `${k('You showed up')}${num(days.active.length)}${k(`${days.active.length === 1 ? 'day' : 'days'} out of ${count(days.total)}`)}${end(calendar(days), days.streak > 2 ? p(`The yellow part is ${days.streak} days in a row.`, 'gap hot') : '', p(line.days))}`,
     tools: tools && `${k('Claude ran a tool')}${num(tools.count)}${k(tools.count === 1 ? 'time for you' : 'times for you')}${end(h(line.tools), p(`${plural(tools.topDayCount, 'run')} on ${day(tools.topDay)}.${pace(tools.topDayCount)}`, 'gap'))}`,

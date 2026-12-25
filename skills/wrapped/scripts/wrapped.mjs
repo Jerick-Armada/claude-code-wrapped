@@ -9,6 +9,7 @@ import { buildStats, wrappedYear } from '../lib/stats.mjs';
 import * as sources from '../lib/sources.mjs';
 import { LINES, blanks, checkWords, plainWords } from '../lib/words.mjs';
 import { renderPage } from '../lib/page.mjs';
+import { browsers, savePdf } from '../lib/pdf.mjs';
 
 const MARKET = 'claude-code-wrapped';
 const PLUGIN = `wrapped@${MARKET}`;
@@ -112,6 +113,9 @@ async function build({ stats: file, words: wordsFile, plain, checked: sure, 'no-
   if (basename(folder).startsWith(TEMP) && dirname(folder) === resolve(tmpdir())) rmSync(folder, { recursive: true });
   const opened = !noOpen && (await open(page));
   console.log(`${opened ? 'Opened' : 'Saved, open it in a browser'}: ${page}`);
+  const pdf = page.replace(/html$/, 'pdf');
+  const saved = await savePdf(page, pdf, browsers(process.platform, process.env, homedir()));
+  console.log(saved ? `PDF: ${pdf}` : 'No PDF: found no Chrome, Edge, Brave or Chromium that could make one.');
 }
 
 const { values, positionals } = parseArgs({

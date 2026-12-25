@@ -57,3 +57,30 @@ export const fullStats = () => ({
   titles: Array.from({ length: 10 }, (_, i) => ({ id: i + 1, title: `Private chat title ${i + 1}` })),
   blocked: ['acme-portal'], doubtful: [],
 });
+
+// A pretend browser that talks like Chrome does over its two extra pipes. `mode` is prints, empty, silent or dies.
+export const fakeBrowser = (mode) => `#!${process.execPath}
+const fs = require('node:fs');
+const mode = '${mode}';
+if (mode === 'dies') process.exit(1);
+if (mode === 'silent') setInterval(() => {}, 1000);
+else {
+  const out = fs.createWriteStream(null, { fd: 4 });
+  let text = '';
+  let url;
+  const say = (message) => out.write(JSON.stringify(message) + '\\0');
+  fs.createReadStream(null, { fd: 3 }).on('data', (chunk) => {
+    text += chunk;
+    const parts = text.split('\\0');
+    text = parts.pop();
+    for (const { id, method, params, sessionId } of parts.map((p) => JSON.parse(p))) {
+      if (method === 'Browser.close') process.exit(0);
+      if (method === 'Page.navigate') url = params.url;
+      const pdf = mode === 'empty' ? '' : '%PDF ' + url;
+      const result = { 'Target.createTarget': { targetId: 'T' }, 'Target.attachToTarget': { sessionId: 'S' }, 'Page.printToPDF': { data: Buffer.from(pdf).toString('base64') } }[method] || {};
+      say({ id, result, sessionId });
+      if (method === 'Page.navigate') say({ method: 'Page.loadEventFired', params: {}, sessionId });
+    }
+  });
+}
+`;

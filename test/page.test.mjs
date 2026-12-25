@@ -82,3 +82,11 @@ test('the tap areas sit under the cards, so the Save button works in older brows
   assert.match(css, /^\.card \{[^}]*pointer-events: none/m);
   assert.match(css, /^\.save \{[^}]*pointer-events: auto/m);
 });
+
+test('printing shows every card and hides what only works on a screen', () => {
+  const css = readFileSync(new URL('../skills/wrapped/assets/page.css', import.meta.url), 'utf8');
+  const print = css.slice(css.indexOf('@media print'));
+  assert.match(print, /\.card \{[^}]*visibility: visible !important[^}]*break-after: page/);
+  assert.match(print, /\.tap, \.save, \.start \{ display: none/);
+  assert.match(card(page(fullStats()), 'opening'), /class="[^"]*\bstart\b[^"]*">Tap to start/);
+});

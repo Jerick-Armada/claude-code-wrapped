@@ -53,6 +53,7 @@ Say, in a few short lines:
 
 - where the page is, and that it is open in their browser if it opened
 - tap or use the arrow keys to go through it, and "Save as picture" on the last card makes the image to post
+- where the PDF is: every card, one per page, the cursing card too if they have one. If it says "No PDF", say the page works without it, and do not install anything
 - **look through every card before posting**: a private name can still slip past the check
 
 Do not repeat their numbers or chat titles in the chat.

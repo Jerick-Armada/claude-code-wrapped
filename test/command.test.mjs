@@ -4,15 +4,17 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { asks, makeHome, named, put, says } from './fixtures.mjs';
+import { asks, fakeBrowser, makeHome, named, put, says } from './fixtures.mjs';
 
 const script = resolve(import.meta.dirname, '../skills/wrapped/scripts/wrapped.mjs');
 const own = resolve(import.meta.dirname, '../skills/wrapped');
 const PAGE = `claude-code-wrapped-${new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear()}.html`;
 
 // Only the made-up commands are on the path, so no test reaches GitHub or the real Claude.
-function run(home, args, { claude } = {}) {
+// A browser on the path is tried first, so no test starts the real one.
+function run(home, args, { claude, browser = 'dies' } = {}) {
   const bin = mkdtempSync(join(tmpdir(), 'wrapped-bin-'));
+  chmodSync(put(bin, 'google-chrome', fakeBrowser(browser)), 0o755);
   if (claude) chmodSync(put(bin, 'claude', `#!/bin/sh\n${claude}\n`), 0o755);
   const env = { PATH: bin, HOME: home, TMPDIR: tmpdir() };
   return spawnSync(process.execPath, [script, ...args], { env, encoding: 'utf8' });
@@ -124,4 +126,23 @@ test('doubtful words stop the page until Claude has checked them', () => {
   assert.match(stopped.stdout, /title uses "zenith"[\s\S]*--checked/);
   assert.equal(existsSync(join(home, PAGE)), false);
   assert.equal(run(home, ['build', '--stats', stats, '--words', words, '--no-open', '--checked']).status, 0);
+});
+
+const PDF = PAGE.replace('.html', '.pdf');
+
+test('build saves a PDF of the page next to it', () => {
+  const home = pat();
+  const built = run(home, ['build', '--stats', collect(home).stats, '--plain', '--no-open'], { browser: 'prints' });
+  assert.equal(built.status, 0, built.stderr);
+  assert.ok(built.stdout.includes(`PDF: ${join(home, PDF)}`));
+  assert.ok(readFileSync(join(home, PDF), 'utf8').includes(`file://${join(home, PAGE)}`));
+});
+
+test('a browser that fails costs only the PDF, never the page', () => {
+  const home = pat();
+  const built = run(home, ['build', '--stats', collect(home).stats, '--plain', '--no-open'], { browser: 'dies' });
+  assert.equal(built.status, 0, built.stderr);
+  assert.match(built.stdout, /No PDF/);
+  assert.equal(existsSync(join(home, PAGE)), true);
+  assert.equal(existsSync(join(home, PDF)), false);
 });

@@ -1,6 +1,6 @@
 # Claude Code Wrapped
 
-Your year with Claude Code, one card at a time: chats, busiest day, favorite topic, favorite model, how many agents you had working at once, PRs, and how often you cursed. The last card saves as a picture you can post.
+Your year with Claude Code, one card at a time: chats, busiest day, favorite topic, favorite model, how many agents you had working at once, PRs, and how often you cursed. The last card saves as a picture you can post. You also get all the cards as a PDF, if you have Chrome, Edge, Brave or Chromium.
 
 An unofficial fan project. Not made by Anthropic.
 
