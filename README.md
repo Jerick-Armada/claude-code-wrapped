@@ -6,7 +6,7 @@ An unofficial fan project. Not made by Anthropic.
 
 ## Install
 
-You need Claude Code and Node 20 or newer. In Claude Code, type these one at a time:
+You need Claude Code. In Claude Code, type these one at a time:
 
 ```
 /plugin marketplace add Jerick-Armada/claude-code-wrapped
@@ -16,6 +16,8 @@ You need Claude Code and Node 20 or newer. In Claude Code, type these one at a t
 Then type `/wrapped`. If another command already has that name, type `/wrapped:wrapped`.
 
 `/wrapped` gets the newest version each time you run it.
+
+It runs on Node 20 or newer. If you do not have that, it gets a temporary copy from nodejs.org (30 to 60 MB), checks its fingerprint, and deletes it once your page is made. Nothing is installed.
 
 ## What leaves your computer
 

@@ -1,12 +1,12 @@
 # Make the Wrapped
 
-`<path>` is the folder this file is in.
+`<path>` is the folder this file is in. `<run>` is `node "<path>/scripts/wrapped.mjs"`, or `sh "<path>/scripts/without-node.sh"` for a person without Node 20 or newer.
 
 ## 1. Count
 
 Say: "Counting your year. This takes up to a minute." Then run, with a 5 minute timeout:
 
-    node "<path>/scripts/wrapped.mjs" collect
+    <run> collect
 
 It prints a stats file, the cards that can have a line, the blanks, and the chat titles.
 
@@ -39,7 +39,7 @@ Rules the page checks:
 
 ## 3. Make the page
 
-    node "<path>/scripts/wrapped.mjs" build --stats "<stats file>" --words "<words file>"
+    <run> build --stats "<stats file>" --words "<words file>"
 
 If it says no page was made, fix the listed problems and run it once more.
 
@@ -57,3 +57,5 @@ Say, in a few short lines:
 - **look through every card before posting**: a private name can still slip past the check
 
 Do not repeat their numbers or chat titles in the chat.
+
+If you used `without-node.sh`, the temporary copy of Node is already deleted. If you stop before a page is made, run `<run> clean`.
